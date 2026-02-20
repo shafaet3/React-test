@@ -1,10 +1,22 @@
-import { createContext, Dispatch, PropsWithChildren, useContext, useMemo, useReducer } from "react";
+import {
+  createContext,
+  Dispatch,
+  PropsWithChildren,
+  useContext,
+  useMemo,
+  useReducer
+} from "react";
+import { Project } from "@/api/projects";
 
 type AppState = {
   sidebarOpen: boolean;
+  projects: Project[];
 };
 
-type AppAction = { type: "toggle_sidebar" } | { type: "set_sidebar"; payload: boolean };
+type AppAction =
+  | { type: "toggle_sidebar" }
+  | { type: "set_projects"; payload: Project[] }
+  | { type: "update_project_status"; payload: { id: string; status: "active" | "draft" } };
 
 type AppStateContextValue = {
   state: AppState;
@@ -12,15 +24,28 @@ type AppStateContextValue = {
 };
 
 const initialState: AppState = {
-  sidebarOpen: true
+  sidebarOpen: true,
+  projects: []
 };
 
 function appStateReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case "toggle_sidebar":
       return { ...state, sidebarOpen: !state.sidebarOpen };
-    case "set_sidebar":
-      return { ...state, sidebarOpen: action.payload };
+
+    case "set_projects":
+      return { ...state, projects: action.payload };
+
+    case "update_project_status":
+      return {
+        ...state,
+        projects: state.projects.map((project) =>
+          project.id === action.payload.id
+            ? { ...project, status: action.payload.status }
+            : project
+        )
+      };
+
     default:
       return state;
   }
@@ -30,6 +55,7 @@ const AppStateContext = createContext<AppStateContextValue | undefined>(undefine
 
 export function AppStateProvider({ children }: PropsWithChildren) {
   const [state, dispatch] = useReducer(appStateReducer, initialState);
+
   const value = useMemo(() => ({ state, dispatch }), [state]);
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
