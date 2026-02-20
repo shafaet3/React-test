@@ -1,38 +1,38 @@
-import { useCallback, useEffect, useState } from 'react';
-import { fetchProjects, Project } from '@/api/projects';
+import { useCallback, useEffect, useState } from "react";
+import { fetchProjects } from "@/api/projects";
+import { useAppState } from "@/state/AppStateContext";
 
 type UseProjectsResult = {
-  projects: Project[];
   loading: boolean;
   error: string;
   reload: () => Promise<void>;
 };
 
 export function useProjects(): UseProjectsResult {
-  const [projects, setProjects] = useState<Project[]>([]);
+  const { dispatch } = useAppState();
+
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
-    setError('');
+    setError("");
 
     try {
       const data = await fetchProjects();
-      setProjects(data);
+      dispatch({ type: "set_projects", payload: data });
     } catch {
-      setError('Unable to fetch projects.');
+      setError("Unable to fetch projects.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [dispatch]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
   return {
-    projects,
     loading,
     error,
     reload: load
